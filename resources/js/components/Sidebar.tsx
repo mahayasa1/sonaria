@@ -6,6 +6,7 @@ import {
   Swords,
   Flame,
   Trophy,
+  CalendarDays,
   MessageSquare,
   BarChart3,
   Users,
@@ -229,6 +230,11 @@ export default function Sidebar({ role = 'Member', communityRole = null, communi
         <NavIcon icon={Trophy} active={isActive('/challenge')} />
         <NavLabel active={isActive('/challenge')}>Challenge</NavLabel>
       </Link>
+      <Link href="/events" className={itemClass('/events')} title="Event">
+        {isActive('/events') && <ActiveBar />}
+        <NavIcon icon={CalendarDays} active={isActive('/events')} />
+        <NavLabel active={isActive('/events')}>Event</NavLabel>
+      </Link>
       <Link href="/forum" className={itemClass('/forum')} title="Forum">
         {isActive('/forum') && <ActiveBar />}
         <NavIcon icon={MessageSquare} active={isActive('/forum')} />
@@ -282,6 +288,11 @@ export default function Sidebar({ role = 'Member', communityRole = null, communi
             {isActive('/manage/challenges') && <ActiveBar />}
             <NavIcon icon={Trophy} active={isActive('/manage/challenges')} />
             <NavLabel active={isActive('/manage/challenges')}>Kelola Challenge</NavLabel>
+          </Link>
+          <Link href="/manage/events" className={itemClass('/manage/events')} title="Kelola Event">
+            {isActive('/manage/events') && <ActiveBar />}
+            <NavIcon icon={CalendarDays} active={isActive('/manage/events')} />
+            <NavLabel active={isActive('/manage/events')}>Kelola Event</NavLabel>
           </Link>
         </>
       )}

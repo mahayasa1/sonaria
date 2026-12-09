@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
 import {
@@ -6,15 +6,13 @@ import {
   Flame,
   Trophy,
   MessageSquare,
-  Music2,
-  ChevronRight,
+  ChevronDown,
   Check,
   Play,
   Lock,
   Users,
   Sparkles,
 } from 'lucide-react';
-import OnboardingGradientBackground from '@/components/onboarding/gradient-background';
 import { getCategoryIcon } from '@/components/onboarding/instrument-icons';
 
 /** Potongan sudut "patah" ala 8-bit untuk panel/tombol */
@@ -118,6 +116,11 @@ const FEATURES = [
   },
 ];
 
+const MENU = [
+  { href: '/login', label: 'Lanjutkan', hint: 'Masuk dengan akun yang sudah ada' },
+  { href: '/register', label: 'Game Baru', hint: 'Daftar dan buat karaktermu' },
+];
+
 const nodeStyles: Record<
   'done' | 'current' | 'locked',
   { ring: string; bg: string; text: string; icon: React.ReactNode }
@@ -142,11 +145,185 @@ const nodeStyles: Record<
   },
 };
 
+/** Keyframes untuk efek berkedip ala arcade + muncul bertahap untuk menu */
+const LOCAL_CSS = `
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sonaria-blink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
+  @keyframes sonaria-pop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+  .sonaria-blink { animation: sonaria-blink 1.1s steps(1, end) infinite; }
+  .sonaria-pop { animation: sonaria-pop .28s steps(4, end) both; }
+}
+`;
+
+function TitleScreen() {
+  const [started, setStarted] = useState(false);
+  const [active, setActive] = useState(0);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+
+  const begin = () => {
+    setStarted(true);
+    setActive(0);
+  };
+
+  const back = () => {
+    setStarted(false);
+    // fokus dikembalikan setelah tombol START dirender lagi
+    requestAnimationFrame(() => startRef.current?.focus());
+  };
+
+  // Pindah fokus ke menu pertama begitu START ditekan
+  useEffect(() => {
+    if (started) itemRefs.current[0]?.focus();
+  }, [started]);
+
+  // Navigasi keyboard: ↑ ↓ untuk memilih, Esc untuk kembali.
+  // (Enter sudah ditangani native oleh link/tombol yang sedang fokus.)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!started) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const next =
+          e.key === 'ArrowDown'
+            ? (active + 1) % MENU.length
+            : (active - 1 + MENU.length) % MENU.length;
+        setActive(next);
+        itemRefs.current[next]?.focus();
+      } else if (e.key === 'Escape') {
+        back();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [started, active]);
+
+  const scrollToInfo = () =>
+    document.getElementById('info')?.scrollIntoView({ behavior: 'smooth' });
+
+  return (
+    <section className="relative flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
+      <img
+        src="/images/logo.png"
+        alt=""
+        className="h-24 w-24 object-contain sm:h-28 sm:w-28"
+        style={{ imageRendering: 'pixelated' }}
+      />
+
+      <h1
+        className="mt-6 text-5xl font-[var(--font-pixel)] tracking-[0.12em] text-white sm:text-7xl md:text-8xl"
+        style={{
+          textShadow:
+            '4px 4px 0 #818CF8, 8px 8px 0 rgba(56,189,248,0.35), 0 0 40px rgba(147,197,253,0.45)',
+        }}
+      >
+        SONARIA
+      </h1>
+
+      <p className="mt-8 max-w-sm text-sm font-[var(--font-pixel-mono)] text-[#C7D2FE] sm:text-base">
+        Belajar musik jadi petualangan. Naik level setiap kali kamu berlatih.
+      </p>
+
+      {/* Area tombol: tinggi dikunci supaya layout nggak loncat saat START berubah jadi menu */}
+      <div className="mt-12 flex min-h-[200px] w-full max-w-xs flex-col items-center">
+        {!started ? (
+          <div className="flex flex-col items-center gap-5">
+            <button
+              ref={startRef}
+              type="button"
+              onClick={begin}
+              autoFocus
+              className="px-12 py-4 text-base font-[var(--font-pixel)] tracking-[0.2em] text-[#0B1120] transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
+              style={{
+                clipPath: PIXEL_CLIP,
+                background: 'linear-gradient(90deg,#38BDF8,#818CF8)',
+                boxShadow: '0 0 30px rgba(56,189,248,0.45)',
+              }}
+            >
+              START
+            </button>
+            <span className="sonaria-blink text-[10px] font-[var(--font-pixel-mono)] text-[#93C5FD]/80">
+              tekan START atau Enter untuk memulai
+            </span>
+          </div>
+        ) : (
+          <div className="sonaria-pop flex w-full flex-col items-stretch gap-3" role="menu">
+            {MENU.map((item, i) => {
+              const isActive = active === i;
+              return (
+                <Link
+                  key={item.href}
+                  ref={(el) => {
+                    itemRefs.current[i] = el as HTMLAnchorElement | null;
+                  }}
+                  href={item.href}
+                  role="menuitem"
+                  onMouseEnter={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  className="relative flex flex-col items-center px-6 py-3 text-center transition-colors focus-visible:outline-none"
+                  style={{
+                    clipPath: PIXEL_CLIP,
+                    background: isActive
+                      ? 'linear-gradient(90deg,#38BDF8,#818CF8)'
+                      : 'rgba(255,255,255,0.08)',
+                    color: isActive ? '#0B1120' : '#FFFFFF',
+                    boxShadow: isActive ? '0 0 25px rgba(56,189,248,0.4)' : 'none',
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute left-4 top-1/2 -translate-y-1/2 text-xs font-[var(--font-pixel)] ${
+                      isActive ? 'sonaria-blink' : 'invisible'
+                    }`}
+                  >
+                    ▶
+                  </span>
+                  <span className="text-sm font-[var(--font-pixel)] tracking-widest">
+                    {item.label}
+                  </span>
+                  <span
+                    className="mt-1 text-[10px] font-[var(--font-pixel-mono)]"
+                    style={{ opacity: isActive ? 0.8 : 0.6 }}
+                  >
+                    {item.hint}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={scrollToInfo}
+        className="absolute bottom-16 flex flex-col items-center gap-1 text-[10px] font-[var(--font-pixel-mono)] text-[#93C5FD]/70 hover:text-white focus-visible:outline-none focus-visible:text-white"
+      >
+        Lihat isi game
+        <ChevronDown size={16} className="motion-safe:animate-bounce" />
+      </button>
+
+      <p className="absolute bottom-5 text-[9px] font-[var(--font-pixel)] tracking-widest text-white/35">
+        © SONARIA &nbsp; 1 PLAYER
+      </p>
+    </section>
+  );
+}
+
 function Landing() {
   return (
     <GuestLayout title="Sonaria — Komunitas Belajar Musik">
+      <style>{LOCAL_CSS}</style>
       <div className="relative min-h-screen overflow-x-hidden text-[#F3EEE2]">
-        <OnboardingGradientBackground />
+        {/* background gradasi diagonal: ungu di kiri atas -> biru tua -> hitam kebiruan di kanan bawah */}
+        <div
+          className="fixed inset-0 z-0"
+          aria-hidden
+          style={{
+            background:
+              'linear-gradient(to top left, #020617 0%, #0A1128 15%, #111827 30%, #172554 50%, #1E3A8A 65%, #312E81 80%, #4C1D95 92%, #581C87 100%)',
+          }}
+        />
 
         {/* tekstur scanline tipis biar berasa layar game retro */}
         <div
@@ -159,63 +336,35 @@ function Landing() {
         />
 
         <div className="relative z-10">
-          {/* HERO — layar "start" */}
-          <section className="relative overflow-hidden px-6 pt-16 pb-20">
+          {/* TITLE SCREEN */}
+          <TitleScreen />
+
+          {/* TENTANG SONARIA */}
+          <section id="info" className="border-t border-white/10 px-6 py-20">
             <div className="mx-auto max-w-6xl">
               <div className="grid gap-12 md:grid-cols-2 md:items-center">
-                <div className="flex flex-col items-center text-center md:items-start md:text-left">
-                  <div className="flex h-32 w-32 items-center justify-center rounded-full">
-                    <img src="/images/logo.png" alt="Sonaria"/>
-                  </div>
-                  <h1 className="mt-4 text-3xl leading-relaxed font-[var(--font-pixel)] text-white [text-shadow:0_0_18px_rgba(147,197,253,0.35)] sm:text-4xl">
-                    Naik level
-                    <br />
-                    setiap kali
-                    <br />
-                    <span className="text-[#38BDF8]">kau berlatih.</span>
-                  </h1>
-                  <p className="mt-6 max-w-md text-base leading-relaxed font-[var(--font-pixel-mono)] text-[#C7D2FE]">
-                    Sonaria mengubah proses belajar alat musik jadi RPG
-                    berjenjang: pilih kelas instrumenmu, gabung guild
-                    komunitas, dan kumpulkan XP dari materi, quiz, sampai
-                    video latihan yang dinilai langsung oleh sesama pemain.
+                <div>
+                  <p className="text-[10px] font-[var(--font-pixel)] tracking-[0.25em] text-[#93C5FD] uppercase">
+                    Tentang game
+                  </p>
+                  <h2 className="mt-3 text-xl font-[var(--font-pixel)] leading-relaxed text-white sm:text-2xl">
+                    Belajar alat musik, rasa RPG.
+                  </h2>
+                  <p className="mt-5 max-w-md text-base leading-relaxed font-[var(--font-pixel-mono)] text-[#C7D2FE]">
+                    Sonaria mengubah proses belajar alat musik jadi RPG berjenjang: pilih kelas
+                    instrumenmu, gabung guild komunitas, dan kumpulkan XP dari materi, quiz,
+                    sampai video latihan yang dinilai langsung oleh sesama pemain.
                   </p>
 
-                  <div className="mt-8 flex flex-col items-center gap-3 md:items-start">
-                    <Link
-                      href="/register"
-                      className="group relative flex items-center gap-2 px-7 py-3 text-xs font-[var(--font-pixel)] text-[#0B1120] transition-transform hover:-translate-y-0.5"
-                      style={{
-                        clipPath: PIXEL_CLIP,
-                        background: 'linear-gradient(90deg,#38BDF8,#818CF8)',
-                        boxShadow: '0 0 25px rgba(56,189,248,0.4)',
-                      }}
-                    >
-                      Mulai Quest
-                      <ChevronRight size={14} />
-                    </Link>
-                    <span className="text-[10px] font-[var(--font-pixel-mono)] text-[#93C5FD]/70 animate-pulse">
-                      &gt; tekan untuk memulai permainan
-                    </span>
-                    <Link
-                      href="/login"
-                      className="mt-1 text-sm font-[var(--font-pixel-mono)] text-[#93C5FD] hover:text-white"
-                    >
-                      Sudah punya save file? Lanjutkan →
-                    </Link>
-                  </div>
-
                   {/* stat chips ala HUD */}
-                  <div className="mt-9 flex flex-wrap justify-center gap-3 md:justify-start">
+                  <div className="mt-8 flex flex-wrap gap-3">
                     {STATS.map(({ icon: Icon, label, value }) => (
                       <div
                         key={label}
                         className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5"
                       >
                         <Icon size={14} className="text-[#38BDF8]" />
-                        <span className="text-xs font-[var(--font-pixel)] text-white">
-                          {value}
-                        </span>
+                        <span className="text-xs font-[var(--font-pixel)] text-white">{value}</span>
                         <span className="text-[10px] font-[var(--font-pixel-mono)] text-[#93C5FD]/70">
                           {label}
                         </span>
@@ -236,7 +385,6 @@ function Landing() {
                       </span>
                     </div>
 
-                    {/* xp bar */}
                     <div className="mb-5 h-3 w-full overflow-hidden rounded-full border border-white/15 bg-white/[0.03]">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8]"
@@ -342,7 +490,7 @@ function Landing() {
                           className={`relative flex h-14 w-14 items-center justify-center rounded-full border-2 ${s.ring} ${s.bg} ${s.text}`}
                         >
                           {q.status === 'current' && (
-                            <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#38BDF8] opacity-40" />
+                            <span className="absolute inset-0 rounded-full border-2 border-[#38BDF8] opacity-40 motion-safe:animate-ping" />
                           )}
                           {s.icon}
                         </div>
@@ -389,9 +537,7 @@ function Landing() {
                         </span>
                       </div>
                       <Icon size={22} className="mt-4" style={{ color: accent }} />
-                      <h3 className="mt-3 text-base font-[var(--font-pixel)] text-white">
-                        {title}
-                      </h3>
+                      <h3 className="mt-3 text-base font-[var(--font-pixel)] text-white">{title}</h3>
                       <p className="mt-2 font-[var(--font-pixel-mono)] text-sm leading-relaxed text-[#CBD5F5]">
                         {desc}
                       </p>
@@ -402,7 +548,7 @@ function Landing() {
             </div>
           </section>
 
-          {/* CTA PENUTUP — "continue screen" */}
+          {/* PENUTUP — kembali ke title screen */}
           <section className="px-6 pb-24">
             <div className="mx-auto max-w-6xl">
               <PixelPanel borderColor="rgba(56,189,248,0.45)" bg="rgba(11,17,32,0.85)">
@@ -410,34 +556,30 @@ function Landing() {
                   className="px-8 py-14 text-center"
                   style={{ boxShadow: '0 0 60px rgba(56,189,248,0.12) inset' }}
                 >
-                  <p className="text-[10px] font-[var(--font-pixel)] tracking-[0.25em] text-[#93C5FD] uppercase">
-                    New game
-                  </p>
-                  <h2 className="mt-3 text-2xl font-[var(--font-pixel)] text-white sm:text-3xl">
+                  <h2 className="text-2xl font-[var(--font-pixel)] text-white sm:text-3xl">
                     Birama pertamamu menanti.
                   </h2>
                   <p className="mx-auto mt-4 max-w-md font-[var(--font-pixel-mono)] text-sm text-[#C7D2FE]">
-                    Buat karaktermu, pilih instrumen, dan gabung dengan guild yang tepat
-                    untukmu.
+                    Buat karaktermu, pilih instrumen, dan gabung dengan guild yang tepat untukmu.
                   </p>
-                  <div className="mt-7 flex flex-col items-center gap-3">
+                  <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
                     <Link
                       href="/register"
-                      className="flex items-center gap-2 px-7 py-3 text-xs font-[var(--font-pixel)] text-[#0B1120] transition-transform hover:-translate-y-0.5"
+                      className="px-7 py-3 text-xs font-[var(--font-pixel)] text-[#0B1120] transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
                       style={{
                         clipPath: PIXEL_CLIP,
                         background: 'linear-gradient(90deg,#38BDF8,#818CF8)',
                         boxShadow: '0 0 25px rgba(56,189,248,0.35)',
                       }}
                     >
-                      Mulai Quest Baru
-                      <ChevronRight size={14} />
+                      Game Baru
                     </Link>
                     <Link
                       href="/login"
-                      className="text-sm font-[var(--font-pixel-mono)] text-[#93C5FD] hover:text-white"
+                      className="px-7 py-3 text-xs font-[var(--font-pixel)] text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
+                      style={{ clipPath: PIXEL_CLIP, background: 'rgba(255,255,255,0.1)' }}
                     >
-                      Lanjutkan save file →
+                      Lanjutkan
                     </Link>
                   </div>
                 </div>
@@ -453,8 +595,7 @@ function Landing() {
 // Halaman ini sudah membungkus dirinya sendiri dengan GuestLayout (tanpa
 // Sidebar). Baris di bawah ini WAJIB ada supaya default persistent layout
 // di app.tsx (yang membungkus semua halaman dengan AppLayout/Sidebar)
-// tidak ikut menimpa Landing page — itu sebabnya Sidebar sempat muncul
-// dobel dengan header GuestLayout.
+// tidak ikut menimpa Landing page.
 Landing.layout = (page: React.ReactNode) => page;
 
 export default Landing;

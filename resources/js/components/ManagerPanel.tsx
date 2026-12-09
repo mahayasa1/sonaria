@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Users, ShieldCheck, Swords, Flame, Trophy, Check, X } from 'lucide-react';
+import { Users, ShieldCheck, Swords, Flame, Trophy, CalendarDays, Check, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PixelPanel } from '@/components/quest/quest-ui';
 
@@ -58,7 +58,7 @@ export default function ManagerPanel({
             <h2 className="text-[10px] font-[var(--font-pixel)] uppercase tracking-[0.2em] text-[#93C5FD]">
               Buat Konten Baru
             </h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Link
                 href="/manage/main-quests/create"
                 className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 font-[var(--font-pixel-mono)] text-sm text-[#F3EEE2] transition-colors hover:border-[#38BDF8]/30 hover:bg-white/[0.06]"
@@ -76,6 +76,12 @@ export default function ManagerPanel({
                 className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 font-[var(--font-pixel-mono)] text-sm text-[#F3EEE2] transition-colors hover:border-[#FBBF24]/30 hover:bg-white/[0.06]"
               >
                 <Trophy size={16} className="text-[#FBBF24]" /> Challenge
+              </Link>
+              <Link
+                href="/manage/events"
+                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 font-[var(--font-pixel-mono)] text-sm text-[#F3EEE2] transition-colors hover:border-[#A78BFA]/30 hover:bg-white/[0.06]"
+              >
+                <CalendarDays size={16} className="text-[#A78BFA]" /> Event
               </Link>
             </div>
           </div>

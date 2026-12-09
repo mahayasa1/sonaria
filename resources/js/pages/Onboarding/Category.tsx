@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
     Check,
+    ChevronLeft,
     ChevronRight,
     Loader2,
-    Music2,
     Sparkles,
     X,
 } from 'lucide-react';
@@ -37,18 +37,17 @@ interface Category {
 function PixelStars({ count, total = 5 }: { count: number; total?: number }) {
     return (
         <div
-            className="flex items-center gap-1"
+            className="flex items-center gap-0.5 sm:gap-1"
             aria-label={`${count} dari ${total} bintang`}
         >
             {Array.from({ length: total }).map((_, i) => (
                 <Sparkles
                     key={i}
-                    size={16}
-                    className={
+                    className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
                         i < count
                             ? 'fill-[#FBBF24] text-[#FBBF24]'
                             : 'text-white/15'
-                    }
+                    }`}
                 />
             ))}
         </div>
@@ -109,6 +108,19 @@ export default function Category({
         setInstrumentIndex((i) => (i + 1) % instruments.length);
     };
 
+    const prevInstrument = () => {
+        if (instruments.length === 0) return;
+        setInstrumentIndex(
+            (i) => (i - 1 + instruments.length) % instruments.length,
+        );
+    };
+
+    const chooseInstrument = () => {
+        if (!currentInstrument) return;
+        setSelected(currentInstrument.intruments_id);
+        closePanel();
+    };
+
     const submit = () => {
         if (!selected) return;
         setSubmitting(true);
@@ -131,30 +143,35 @@ export default function Category({
         : null;
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden text-[#F3EEE2]">
+        <div className="relative min-h-dvh overflow-x-hidden text-[#F3EEE2]">
             <Head title="Pilih Kategori Alat Musik" />
             <OnboardingGradientBackground />
-            <div className="relative z-10 mx-auto flex min-h-screen max-w-5xl flex-col items-center px-6 py-14">
-            <div className="mx-auto flex min-h-screen max-w-5xl flex-col items-center px-6 py-14">
+
+            {/* Satu wrapper saja (sebelumnya ada dua wrapper bersarang) */}
+            <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
                 {/* Logo badge */}
-                <div className="relative flex h-26 w-26 items-center justify-center">
-                    <img src="/images/logo.png" alt="Sonaria" className="" />
+                <div className="flex h-14 w-14 items-center justify-center sm:h-20 sm:w-20">
+                    <img
+                        src="/images/logo.png"
+                        alt="Sonaria"
+                        className="h-full w-full object-contain"
+                    />
                 </div>
 
-                <p className="mt-6 text-[10px] font-[var(--font-pixel)] tracking-[0.25em] text-[#93C5FD] uppercase">
+                <p className="mt-4 text-[9px] font-[var(--font-pixel)] tracking-[0.2em] text-[#93C5FD] uppercase sm:mt-5 sm:text-[10px]">
                     {isEditing ? 'Ganti instrumen' : 'Satu langkah lagi'}
                 </p>
-                <h1 className="mt-4 max-w-2xl text-center text-xl leading-relaxed font-[var(--font-pixel)] text-white [text-shadow:0_0_18px_rgba(147,197,253,0.35)] sm:text-2xl md:text-3xl">
+                <h1 className="mt-3 max-w-xl text-center text-base leading-relaxed font-[var(--font-pixel)] text-white [text-shadow:0_0_18px_rgba(147,197,253,0.35)] sm:text-xl md:text-2xl">
                     Choose the Instrument Category
                 </h1>
-                <p className="mt-5 max-w-xl text-center text-lg font-[var(--font-pixel-mono)] text-[#C7D2FE]">
+                <p className="mt-3 max-w-md text-center text-sm leading-snug font-[var(--font-pixel-mono)] text-[#C7D2FE] sm:mt-4 sm:text-base">
                     Instrumen yang kamu pilih menentukan komunitas dan materi
                     yang akan direkomendasikan untukmu. Kamu hanya bisa memilih
                     satu.
                 </p>
 
                 {/* Category tiles */}
-                <div className="mt-12 grid w-full grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
+                <div className="mt-8 grid w-full grid-cols-2 gap-3 sm:mt-10 sm:gap-4 md:grid-cols-4">
                     {categories.map((cat) => {
                         const Icon = getCategoryIcon(cat.name);
                         const isActive =
@@ -169,14 +186,14 @@ export default function Category({
                                 onClick={() =>
                                     openCategory(cat.music_categories_id)
                                 }
-                                className={`group flex min-h-[220px] flex-col items-center justify-center gap-5 rounded-2xl border-2 bg-white/[0.04] px-4 py-8 backdrop-blur-sm transition-all duration-300 sm:min-h-[260px] ${
+                                className={`group flex min-h-[120px] flex-col items-center justify-center gap-3 rounded-xl border-2 bg-white/[0.04] px-3 py-5 backdrop-blur-sm transition-all duration-300 sm:min-h-[150px] sm:gap-4 sm:rounded-2xl sm:py-6 md:min-h-[170px] ${
                                     isActive || hasSelection
-                                        ? 'border-[#38BDF8] bg-[#38BDF8]/10 shadow-[0_0_35px_rgba(56,189,248,0.3)]'
+                                        ? 'border-[#38BDF8] bg-[#38BDF8]/10 shadow-[0_0_25px_rgba(56,189,248,0.3)]'
                                         : 'border-white/15 hover:border-[#38BDF8]/50 hover:bg-white/[0.06]'
                                 }`}
                             >
                                 <span
-                                    className={`h-14 w-14 sm:h-16 sm:w-16 ${
+                                    className={`h-9 w-9 sm:h-11 sm:w-11 md:h-12 md:w-12 ${
                                         isActive || hasSelection
                                             ? 'text-[#38BDF8]'
                                             : 'text-[#93C5FD] group-hover:text-[#38BDF8]'
@@ -184,12 +201,12 @@ export default function Category({
                                 >
                                     <Icon />
                                 </span>
-                                <span className="text-sm font-[var(--font-pixel)] tracking-widest text-white/90 uppercase sm:text-base">
+                                <span className="text-center text-[11px] font-[var(--font-pixel)] tracking-wider text-white/90 uppercase sm:text-xs">
                                     {cat.name}
                                 </span>
                                 {hasSelection && (
-                                    <span className="flex items-center gap-1 text-[10px] font-[var(--font-pixel)] text-[#38BDF8]">
-                                        <Check size={12} /> DIPILIH
+                                    <span className="flex items-center gap-1 text-[9px] font-[var(--font-pixel)] text-[#38BDF8]">
+                                        <Check size={10} /> DIPILIH
                                     </span>
                                 )}
                             </button>
@@ -198,21 +215,21 @@ export default function Category({
                 </div>
 
                 {/* Final CTA */}
-                <div className="mt-14 flex justify-end self-end">
+                <div className="mt-8 flex w-full justify-center sm:mt-10 sm:justify-end">
                     <button
                         onClick={submit}
                         disabled={!selected || submitting}
-                        className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-7 py-3 text-xs font-[var(--font-pixel)] text-[#0B1120] shadow-[0_0_25px_rgba(56,189,248,0.35)] transition-opacity hover:opacity-90 disabled:opacity-30"
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-6 py-2.5 text-[11px] font-[var(--font-pixel)] text-[#0B1120] shadow-[0_0_20px_rgba(56,189,248,0.35)] transition-opacity hover:opacity-90 disabled:opacity-30 sm:w-auto sm:text-xs"
                     >
                         {submitting && (
-                            <Loader2 size={16} className="animate-spin" />
+                            <Loader2 size={14} className="animate-spin" />
                         )}
                         Lanjut cari komunitas
                     </button>
                 </div>
             </div>
 
-            {/* Backdrop + bottom-sheet detail panel */}
+            {/* Backdrop + detail panel */}
             {panelMounted && activeCategory && (
                 <>
                     <div
@@ -225,98 +242,109 @@ export default function Category({
 
                     <div
                         key={activeCategory.music_categories_id}
-                        className={`fixed top-1/2 left-1/2 z-40 w-[90vw] max-w-sm ${
+                        className={`fixed top-1/2 left-1/2 z-40 w-[calc(100vw-2rem)] max-w-[22rem] ${
                             closing ? 'animate-panel-out' : 'animate-panel-in'
                         }`}
                     >
-                        <div className="relative max-h-[82vh] overflow-y-auto rounded-2xl border-2 border-[#38BDF8]/40 bg-[#0B1120]/95 p-6 shadow-[0_0_60px_rgba(56,189,248,0.25)]">
+                        <div className="relative flex max-h-[90dvh] flex-col overflow-hidden rounded-xl border-2 border-[#38BDF8]/40 bg-[#0B1120]/95 p-4 shadow-[0_0_50px_rgba(56,189,248,0.25)]">
                             <button
                                 onClick={closePanel}
-                                className="absolute top-4 right-4 rounded-full border border-white/15 p-1.5 text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                                className="absolute top-3 right-3 rounded-full border border-white/15 p-1 text-white/70 transition-colors hover:border-white/40 hover:text-white"
                                 aria-label="Tutup"
                             >
-                                <X size={14} />
+                                <X size={12} />
                             </button>
 
                             {currentInstrument ? (
                                 <>
-                                    <h2 className="pr-8 text-lg font-[var(--font-pixel)] text-white">
-                                        {currentInstrument.name.toUpperCase()}
-                                    </h2>
-                                    <div className="mt-2 flex items-center gap-3">
-                                        <PixelStars
-                                            count={starsForDifficulty(
-                                                currentInstrument.difficulty,
-                                            )}
-                                        />
-                                        {currentInstrument.difficulty && (
-                                            <span className="text-[9px] font-[var(--font-pixel)] tracking-widest text-[#93C5FD] uppercase">
-                                                {difficultyLabel(
+                                    {/* Header */}
+                                    <div className="shrink-0 pr-8">
+                                        <h2 className="text-[clamp(12px,2dvh,15px)] font-[var(--font-pixel)] text-white">
+                                            {currentInstrument.name.toUpperCase()}
+                                        </h2>
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                            <PixelStars
+                                                count={starsForDifficulty(
                                                     currentInstrument.difficulty,
                                                 )}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <div className="my-5 flex h-28 items-center justify-center">
-                                        {CurrentIcon && (
-                                            <span className="h-24 w-24 text-[#60A5FA]">
-                                                <CurrentIcon />
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <hr className="border-white/10" />
-
-                                    {detail && detail.description && (
-                                        <div className="mt-4">
-                                            <h3 className="text-xs font-[var(--font-pixel)] text-white">
-                                                Description
-                                            </h3>
-                                            <p className="mt-2 text-base leading-snug font-[var(--font-pixel-mono)] text-[#CBD5F5]">
-                                                {detail.description}
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    {detail &&
-                                        detail.characteristics.length > 0 && (
-                                            <>
-                                                <hr className="my-4 border-white/10" />
-                                                <h3 className="text-xs font-[var(--font-pixel)] text-white">
-                                                    Karakteristik
-                                                </h3>
-                                                <ul className="mt-2 space-y-1 text-base font-[var(--font-pixel-mono)] text-[#CBD5F5]">
-                                                    {detail.characteristics.map(
-                                                        (c, i) => (
-                                                            <li
-                                                                key={i}
-                                                                className="flex gap-2"
-                                                            >
-                                                                <span className="text-[#38BDF8]">
-                                                                    &bull;
-                                                                </span>
-                                                                <span>{c}</span>
-                                                            </li>
-                                                        ),
+                                            />
+                                            {currentInstrument.difficulty && (
+                                                <span className="text-[8px] font-[var(--font-pixel)] tracking-widest text-[#93C5FD] uppercase">
+                                                    {difficultyLabel(
+                                                        currentInstrument.difficulty,
                                                     )}
-                                                </ul>
-                                            </>
+                                                </span>
+                                            )}
+                                            {instruments.length > 1 && (
+                                                <span className="ml-auto text-[9px] font-[var(--font-pixel)] text-white/40">
+                                                    {instrumentIndex + 1}/
+                                                    {instruments.length}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Konten: dibatasi supaya tidak perlu scroll */}
+                                    <div className="mt-2 min-h-0 flex-1 overflow-hidden">
+                                        <div className="flex h-[9dvh] max-h-16 min-h-10 items-center justify-center">
+                                            {CurrentIcon && (
+                                                <span className="h-full max-h-14 w-14 text-[#60A5FA]">
+                                                    <CurrentIcon />
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {detail && detail.description && (
+                                            <div className="mt-2 border-t border-white/10 pt-2">
+                                                <h3 className="text-[10px] font-[var(--font-pixel)] text-white">
+                                                    Description
+                                                </h3>
+                                                <p className="mt-1 line-clamp-3 text-[clamp(11px,1.7dvh,13px)] leading-snug font-[var(--font-pixel-mono)] text-[#CBD5F5]">
+                                                    {detail.description}
+                                                </p>
+                                            </div>
                                         )}
 
-                                    {detail &&
-                                        (detail.advantages.length > 0 ||
-                                            detail.challenges.length > 0) && (
-                                            <>
-                                                <hr className="my-4 border-white/10" />
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    <div>
-                                                        <h3 className="text-[10px] font-[var(--font-pixel)] text-[#4ADE80]">
+                                        {detail &&
+                                            detail.characteristics.length >
+                                                0 && (
+                                                <div className="mt-2 border-t border-white/10 pt-2">
+                                                    <h3 className="text-[10px] font-[var(--font-pixel)] text-white">
+                                                        Karakteristik
+                                                    </h3>
+                                                    <ul className="mt-1 space-y-0.5 text-[clamp(11px,1.6dvh,12px)] leading-snug font-[var(--font-pixel-mono)] text-[#CBD5F5]">
+                                                        {detail.characteristics
+                                                            .slice(0, 3)
+                                                            .map((c, i) => (
+                                                                <li
+                                                                    key={i}
+                                                                    className="flex gap-2"
+                                                                >
+                                                                    <span className="text-[#38BDF8]">
+                                                                        &bull;
+                                                                    </span>
+                                                                    <span className="line-clamp-1">
+                                                                        {c}
+                                                                    </span>
+                                                                </li>
+                                                            ))}
+                                                    </ul>
+                                                </div>
+                                            )}
+
+                                        {detail &&
+                                            (detail.advantages.length > 0 ||
+                                                detail.challenges.length >
+                                                    0) && (
+                                                <div className="mt-2 grid grid-cols-2 gap-3 border-t border-white/10 pt-2">
+                                                    <div className="min-w-0">
+                                                        <h3 className="text-[9px] font-[var(--font-pixel)] text-[#4ADE80]">
                                                             Kelebihan
                                                         </h3>
-                                                        <ul className="mt-2 space-y-1 text-sm font-[var(--font-pixel-mono)] text-[#CBD5F5]">
-                                                            {detail.advantages.map(
-                                                                (a, i) => (
+                                                        <ul className="mt-1 space-y-0.5 text-[11px] leading-snug font-[var(--font-pixel-mono)] text-[#CBD5F5]">
+                                                            {detail.advantages
+                                                                .slice(0, 2)
+                                                                .map((a, i) => (
                                                                     <li
                                                                         key={i}
                                                                         className="flex gap-1.5"
@@ -324,21 +352,21 @@ export default function Category({
                                                                         <span className="text-[#4ADE80]">
                                                                             &bull;
                                                                         </span>
-                                                                        <span>
+                                                                        <span className="line-clamp-2">
                                                                             {a}
                                                                         </span>
                                                                     </li>
-                                                                ),
-                                                            )}
+                                                                ))}
                                                         </ul>
                                                     </div>
-                                                    <div>
-                                                        <h3 className="text-[10px] font-[var(--font-pixel)] text-[#F87171]">
+                                                    <div className="min-w-0">
+                                                        <h3 className="text-[9px] font-[var(--font-pixel)] text-[#F87171]">
                                                             Tantangan
                                                         </h3>
-                                                        <ul className="mt-2 space-y-1 text-sm font-[var(--font-pixel-mono)] text-[#CBD5F5]">
-                                                            {detail.challenges.map(
-                                                                (c, i) => (
+                                                        <ul className="mt-1 space-y-0.5 text-[11px] leading-snug font-[var(--font-pixel-mono)] text-[#CBD5F5]">
+                                                            {detail.challenges
+                                                                .slice(0, 2)
+                                                                .map((c, i) => (
                                                                     <li
                                                                         key={i}
                                                                         className="flex gap-1.5"
@@ -346,52 +374,51 @@ export default function Category({
                                                                         <span className="text-[#F87171]">
                                                                             &bull;
                                                                         </span>
-                                                                        <span>
+                                                                        <span className="line-clamp-2">
                                                                             {c}
                                                                         </span>
                                                                     </li>
-                                                                ),
-                                                            )}
+                                                                ))}
                                                         </ul>
                                                     </div>
                                                 </div>
-                                            </>
-                                        )}
+                                            )}
+                                    </div>
 
-                                    <div className="mt-6 flex items-center justify-between">
+                                    {/* Footer: prev | pilih | next */}
+                                    <div className="mt-3 grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2">
                                         <button
-                                            onClick={() =>
-                                                setSelected(
-                                                    currentInstrument.intruments_id,
-                                                )
-                                            }
-                                            className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-[9px] font-[var(--font-pixel)] tracking-wide uppercase transition-colors ${
-                                                selected ===
-                                                currentInstrument.intruments_id
-                                                    ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                                                    : 'border-white/20 text-white/70 hover:border-[#38BDF8]/50 hover:text-white'
-                                            }`}
+                                            onClick={prevInstrument}
+                                            disabled={instruments.length <= 1}
+                                            aria-label="Instrumen sebelumnya"
+                                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-[#38BDF8]/60 hover:text-white disabled:opacity-30"
+                                        >
+                                            <ChevronLeft size={16} />
+                                        </button>
+
+                                        <button
+                                            onClick={chooseInstrument}
+                                            className="flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-4 py-2.5 text-[10px] font-[var(--font-pixel)] text-[#0B1120] shadow-[0_0_16px_rgba(56,189,248,0.4)] transition-opacity hover:opacity-90"
                                         >
                                             {selected ===
                                                 currentInstrument.intruments_id && (
                                                 <Check size={12} />
                                             )}
-                                            Pilih ini
+                                            Pilih instrumen
                                         </button>
 
-                                        {instruments.length > 1 && (
-                                            <button
-                                                onClick={nextInstrument}
-                                                className="flex items-center gap-1 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-5 py-2.5 text-[10px] font-[var(--font-pixel)] text-[#0B1120] shadow-[0_0_20px_rgba(56,189,248,0.4)] transition-opacity hover:opacity-90"
-                                            >
-                                                next
-                                                <ChevronRight size={14} />
-                                            </button>
-                                        )}
+                                        <button
+                                            onClick={nextInstrument}
+                                            disabled={instruments.length <= 1}
+                                            aria-label="Instrumen berikutnya"
+                                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-[#38BDF8]/60 hover:text-white disabled:opacity-30"
+                                        >
+                                            <ChevronRight size={16} />
+                                        </button>
                                     </div>
                                 </>
                             ) : (
-                                <p className="text-base font-[var(--font-pixel-mono)] text-[#93C5FD]">
+                                <p className="text-sm font-[var(--font-pixel-mono)] text-[#93C5FD]">
                                     Belum ada instrumen di kategori ini.
                                 </p>
                             )}
@@ -399,7 +426,6 @@ export default function Category({
                     </div>
                 </>
             )}
-            </div>
         </div>
     );
 }

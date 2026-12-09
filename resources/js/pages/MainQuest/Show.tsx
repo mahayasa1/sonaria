@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import StaffProgress from '@/components/StaffProgress';
 import { apiFetch, ApiError } from '@/lib/api';
+import {showResult } from '@/lib/reward-bus';
 import {
   ArrowLeft,
   BookOpen,
@@ -146,11 +147,22 @@ function QuizPanel({ quiz }: { quiz: Quiz }) {
           option_id: answers[q.quiz_questions_id] ?? null,
         })),
       };
-      const res = await apiFetch<{ score: number; is_passed: boolean }>(
+            const res = await apiFetch<{ score: number; is_passed: boolean; total_correct: number }>(
         `/api/quiz-attempts/${attemptId}/submit`,
         { method: 'POST', body: JSON.stringify(payload) },
       );
       setResult(res);
+      showResult({
+        variant: 'quiz',
+        passed: res.is_passed,
+        title: res.is_passed ? 'Quiz lulus!' : 'Belum lulus',
+        subtitle: quiz.title,
+        stats: [
+          { label: 'Skor', value: String(res.score) },
+          { label: 'Benar', value: `${res.total_correct} / ${questions.length}` },
+        ],
+      });
+      
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Gagal mengirim jawaban.');
     } finally {

@@ -50,8 +50,8 @@ class ResyncUserLevels extends Command
 
                 // Level yang benar: min_xp tertinggi yang masih <= total_xp user.
                 $correctLevel = $levels
-                    ->filter(fn (Level $level) => (int) $level->min_xp <= $totalXp)
-                    ->sortByDesc(fn (Level $level) => (int) $level->min_xp)
+                    ->filter(fn ($level) => (int) $level->min_xp <= $totalXp)
+                    ->sortByDesc(fn ($level) => (int) $level->min_xp)
                     ->first();
 
                 if (! $correctLevel) {
@@ -79,8 +79,9 @@ class ResyncUserLevels extends Command
                 }
 
                 DB::transaction(function () use ($user, $correctLevel, $previousLevel, $totalXp) {
-                    $user->level_id = $correctLevel->level_id;
-                    $user->save();
+                    User::query()
+                        ->where('users_id', $user->users_id)
+                        ->update(['level_id' => $correctLevel->level_id]);
 
                     UserLevelHistory::create([
                         'user_id' => $user->users_id,

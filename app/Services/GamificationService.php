@@ -14,17 +14,26 @@ use App\Models\UserLevelHistory;
 use App\Models\UserMainQuestCompletion;
 use App\Models\XpLog;
 use App\Models\PointLog;
+use App\Services\NotificationService;
+use App\Support\RewardCollector;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Service terpusat untuk semua reward XP & Point di Sonaria.
  * Semua sumber reward (main quest, quiz, practice, daily mission, challenge)
  * WAJIB lewat service ini agar xp_logs / point_logs / level naik konsisten.
+ * Reward event dipanggil dari EventRewardService lewat EventGamificationBridge
+ * (addXp / addPoint / unlockAchievement); logika event sendiri tidak ada di sini.
+ *
+ * Baris bertanda [REWARD] = tambahan untuk popup frontend (RewardCollector).
+ * Logika lainnya tidak diubah.
  */
 class GamificationService
 {
-    public function __construct(protected NotificationService $notifications)
-    {
+    public function __construct(
+        protected NotificationService $notifications,
+        protected RewardCollector $rewards, // [REWARD]
+    ) {
     }
 
     /**
@@ -38,7 +47,8 @@ class GamificationService
 
         return DB::transaction(function () use ($user, $amount, $categoryId, $note) {
             $previousLevel = $user->level;
-            $newTotalXp = (int) $user->total_xp + $amount;
+            $oldTotalXp = (int) $user->total_xp; // [REWARD]
+            $newTotalXp = $oldTotalXp + $amount;
 
             $user->total_xp = $newTotalXp;
 
@@ -73,6 +83,16 @@ class GamificationService
                 ]);
             }
 
+            // [REWARD] catat untuk popup XP / naik level
+            $this->rewards->recordXp(
+                (int) $user->users_id,
+                $amount,
+                $note,
+                $this->levelSnapshot($previousLevel, $oldTotalXp),
+                $this->levelSnapshot($nextLevel ?? $previousLevel, $newTotalXp),
+                (bool) $leveledUp,
+            );
+
             if ($categoryId) {
                 $this->addCategoryPoints($user, $categoryId, $amount, 0);
             }
@@ -99,6 +119,37 @@ class GamificationService
 
             return $fresh;
         });
+    }
+
+    /**
+     * [REWARD] Posisi user di sebuah level: nomor, judul, dan progress bar (0-100)
+     * menuju level berikutnya. Level diurutkan di PHP (angka) supaya aman walau
+     * kolom min_xp bertipe string.
+     */
+    protected function levelSnapshot(?Level $level, int $totalXp): array
+    {
+        if (! $level) {
+            return ['level' => null, 'title' => null, 'progress' => 0, 'xp_into_level' => $totalXp, 'xp_needed' => null];
+        }
+
+        $min = (int) $level->min_xp;
+
+        $nextMin = Level::all()
+            ->map(fn (Level $l) => (int) $l->min_xp)
+            ->filter(fn (int $x) => $x > $min)
+            ->sort()
+            ->first();
+
+        $needed = $nextMin ? $nextMin - $min : null;
+        $into = max(0, $totalXp - $min);
+
+        return [
+            'level' => (int) $level->level,
+            'title' => $level->title,
+            'progress' => $needed ? (int) max(0, min(100, round(($into / $needed) * 100))) : 100,
+            'xp_into_level' => $into,
+            'xp_needed' => $needed,
+        ];
     }
 
     /**
@@ -165,6 +216,8 @@ class GamificationService
                 'earned_at' => now(),
             ]);
 
+            $this->rewards->recordBadge((int) $user->users_id, (string) $badge->badge_name); // [REWARD]
+
             $this->notifications->send(
                 $user,
                 NotificationService::TYPE_SYSTEM,
@@ -203,6 +256,8 @@ class GamificationService
             'achievement_id' => $achievement->achievements_id,
             'achieved_at' => now(),
         ]);
+
+        $this->rewards->recordAchievement((int) $user->users_id, (string) $achievement->title); // [REWARD]
 
         $this->notifications->send(
             $user,
@@ -265,6 +320,8 @@ class GamificationService
             'main_quest_id' => $mainQuest->main_quests_id,
             'completed_at' => now(),
         ]);
+
+        $this->rewards->recordMainQuest((int) $user->users_id, (string) $mainQuest->title); // [REWARD]
 
         if ((int) $mainQuest->xp_reward > 0) {
             $this->addXp($user, (int) $mainQuest->xp_reward, null, "Main Quest: {$mainQuest->title}");

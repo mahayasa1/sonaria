@@ -6,10 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-
+use App\Models\Concerns\ExcludesEventItems;
 class Challenge extends Model
 {
-    use HasFactory;
+    use HasFactory, ExcludesEventItems;
 
     protected $table = 'challenges';
     protected $primaryKey = 'challenges_id';

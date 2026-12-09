@@ -25,7 +25,7 @@ export default function GuestLayout({
       <Head title={title} />
 
       <header
-        className={`mx-auto flex max-w-6xl items-center px-6 py-6 ${
+        className={`mx-auto flex max-w-6xl items-center px-6 ${
           showNav ? 'justify-end' : 'justify-center'
         }`}
       >
@@ -33,17 +33,6 @@ export default function GuestLayout({
           <Link href="/" className="flex  items-center gap-2">
             {/* <img src="/images/logo-sonaria.png" alt="Sonaria" className="h-22 w-32" /> */}
           </Link>
-        )}
-
-        {showNav && (
-          <nav className="flex items-center gap-6 font-[var(--font-pixel-mono)] text-sm text-[#93C5FD]/80">
-            <Link href="/login" className="hover:text-[#F3EEE2]">
-              Masuk
-            </Link>
-            <PixelButton as={Link} href="/register" variant="solid">
-              Daftar Gratis
-            </PixelButton>
-          </nav>
         )}
       </header>
 

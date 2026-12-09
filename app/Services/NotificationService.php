@@ -6,6 +6,7 @@ use App\Models\Community;
 use App\Models\CommunityMember;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\Event;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -23,6 +24,7 @@ class NotificationService
     public const TYPE_CHALLENGE = 'Challenge';
     public const TYPE_FORUM = 'Forum';
     public const TYPE_SYSTEM = 'System';
+    public const TYPE_EVENT = 'Event';
 
     /**
      * Buat 1 notifikasi untuk 1 user. $reference (opsional) dipakai untuk
@@ -116,5 +118,53 @@ class NotificationService
         foreach ($recipientIds as $recipientId) {
             $this->send($recipientId, $type, $title, $message, $reference);
         }
+    }
+
+    public function eventPublished(Event $event): void
+    {
+        $this->sendToCommunityMembers(
+            $event->community,
+            self::TYPE_EVENT,
+            'Event baru: '.$event->title,
+            'Event dimulai pada '.$event->start_at->translatedFormat('d M Y H:i').'. Siapkan dirimu!',
+            $event,
+            $event->created_by,
+        );
+    }
+    
+    /** Event resmi dimulai (scheduled -> active). */
+    public function eventStarted(Event $event): void
+    {
+        $this->sendToCommunityMembers(
+            $event->community,
+            self::TYPE_EVENT,
+            'Event dimulai: '.$event->title,
+            'Event sudah berjalan sampai '.$event->end_at->translatedFormat('d M Y H:i').'. Kerjakan task-nya sekarang.',
+            $event,
+        );
+    }
+    
+    /** Event berakhir (active -> ended). Task terkunci. */
+    public function eventEnded(Event $event): void
+    {
+        $this->sendToCommunityMembers(
+            $event->community,
+            self::TYPE_EVENT,
+            'Event berakhir: '.$event->title,
+            'Task sudah ditutup. Peringkat final akan diumumkan setelah semua review selesai.',
+            $event,
+        );
+    }
+    
+    /** Leaderboard final (finalized_at terisi). */
+    public function eventFinalized(Event $event): void
+    {
+        $this->sendToCommunityMembers(
+            $event->community,
+            self::TYPE_EVENT,
+            'Hasil event: '.$event->title,
+            'Peringkat final sudah keluar. Lihat hasilmu di leaderboard event.',
+            $event,
+        );
     }
 }

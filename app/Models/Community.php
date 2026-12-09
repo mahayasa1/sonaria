@@ -63,7 +63,13 @@ class Community extends Model
 
     public function challenges(): HasMany
     {
-        return $this->hasMany(Challenge::class, 'community_id', 'communities_id');
+        return $this->hasMany(Challenge::class, 'community_id', 'communities_id')
+                    ->whereNull('event_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class, 'community_id', 'communities_id');
     }
 
     public function leaderboards(): HasMany

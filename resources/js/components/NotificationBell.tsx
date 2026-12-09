@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import { PIXEL_CLIP } from '@/components/quest/quest-ui';
+import { announceNotification, NOTIFICATIONS_SYNC_EVENT } from '@/lib/reward-bus';
 
 interface NotificationItem {
   notifications_id: number;
@@ -19,7 +19,8 @@ interface Paginated<T> {
 }
 
 // Interval polling notifikasi baru (ms). Polling hanya jalan saat tab terlihat.
-const POLL_INTERVAL = 60_000;
+// Diturunkan dari 60 dtk ke 30 dtk supaya hasil review practice/challenge terasa lebih cepat.
+const POLL_INTERVAL = 30_000;
 
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
@@ -30,22 +31,23 @@ export default function NotificationBell() {
   const ref = useRef<HTMLDivElement>(null);
   const seenIds = useRef<Set<number> | null>(null);
 
-  // Hitungan dari server mencakup notifikasi di luar 20 item terakhir; setelah
-  // user menandai dibaca secara lokal, pakai hitungan lokal yang lebih baru.
   const localUnread = items.filter((n) => !n.is_read).length;
   const unreadCount = serverUnread === null ? localUnread : Math.max(localUnread, serverUnread);
 
-  const load = async (silent = false) => {
+  /**
+   * quiet = true: cuma memperbarui daftar & menandai notifikasi sebagai "sudah dilihat"
+   * tanpa popup. Dipakai setelah popup instan (kuis, daily mission, XP) supaya
+   * kejadian yang sama tidak dipopup dua kali oleh polling.
+   */
+  const load = async (silent = false, quiet = false) => {
     if (!silent) setLoading(true);
     try {
       const res = await apiFetch<Paginated<NotificationItem>>('/api/notifications');
 
-      // Toast untuk notifikasi baru yang muncul setelah load pertama.
-      if (seenIds.current) {
-        res.data
-          .filter((n) => !n.is_read && !seenIds.current!.has(n.notifications_id))
-          .slice(0, 3)
-          .forEach((n) => toast(n.title, { description: n.message }));
+      if (seenIds.current && !quiet) {
+        const fresh = res.data.filter((n) => !n.is_read && !seenIds.current!.has(n.notifications_id)).slice(0, 3);
+        // urut dari yang paling lama supaya popup tampil sesuai kronologi
+        fresh.reverse().forEach((n, i) => window.setTimeout(() => announceNotification(n), i * 700));
       }
       seenIds.current = new Set(res.data.map((n) => n.notifications_id));
 
@@ -60,15 +62,19 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
-    // Ambil notifikasi sekali di awal supaya badge unread langsung akurat,
-    // tanpa perlu user membuka dropdown dulu, lalu cek berkala.
     load();
 
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') load(true);
     }, POLL_INTERVAL);
 
-    return () => window.clearInterval(timer);
+    const onSync = () => load(true, true);
+    window.addEventListener(NOTIFICATIONS_SYNC_EVENT, onSync);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(NOTIFICATIONS_SYNC_EVENT, onSync);
+    };
   }, []);
 
   useEffect(() => {
@@ -84,7 +90,7 @@ export default function NotificationBell() {
   const toggle = () => {
     setOpen((v) => !v);
     if (!loaded) load();
-    else if (!open) load(true);
+    else if (!open) load(true, true);
   };
 
   const markRead = async (id: number) => {

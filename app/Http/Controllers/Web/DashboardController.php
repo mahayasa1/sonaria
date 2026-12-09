@@ -145,7 +145,7 @@ class DashboardController extends Controller
             'stats' => [
                 'total_users' => \App\Models\User::count(),
                 'total_communities' => Community::count(),
-                'total_active_challenges' => Challenge::where('status', 'Active')->count(),
+                'total_active_challenges' => Challenge::where('status', 'Active')->forCommunity()->count(),
                 'reported_content' => 0,
             ],
             'recentCommunities' => Community::with('category')

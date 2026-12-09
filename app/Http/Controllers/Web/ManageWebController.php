@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Concerns\ResolvesActiveCommunity;
 use App\Http\Controllers\Controller;
 use App\Models\ChallengeSubmission;
+use App\Models\Event;
+use App\Services\EventTaskService;
 use App\Models\Instrument;
 use App\Models\PracticeSubmission;
 use Illuminate\Http\RedirectResponse;
@@ -133,6 +135,73 @@ class ManageWebController extends Controller
                 ->get(),
             'canManage' => $request->user()->can('manage', $community),
             'communityRole' => $membership->role->role_name,
+        ]);
+    }
+
+    /**
+     * Daftar event komunitas untuk dikelola (edit / hapus). Khusus
+     * Ketua/Wakil Ketua.
+     */
+    public function events(Request $request): Response|RedirectResponse
+    {
+        $membership = $this->requireManagingMembership($request, mustManage: true);
+        if ($membership instanceof RedirectResponse) {
+            return $membership;
+        }
+
+        $community = $membership->community;
+
+        return Inertia::render('Manage/Events', [
+            'community' => $community,
+            'events' => $community->events()
+                ->withCount(['participants', 'tasks'])
+                ->orderByDesc('start_at')
+                ->get(),
+            'communityRole' => $membership->role->role_name,
+        ]);
+    }
+
+    public function eventCreate(Request $request): Response|RedirectResponse
+    {
+        $membership = $this->requireManagingMembership($request, mustManage: true);
+        if ($membership instanceof RedirectResponse) {
+            return $membership;
+        }
+
+        return Inertia::render('Manage/EventForm', [
+            'community' => $membership->community,
+            'event' => null,
+            'communityRole' => $membership->role->role_name,
+        ]);
+    }
+
+    /**
+     * Halaman "Isi Event": tambah/hapus misi (Kuis, Challenge, Klik Harian)
+     * dan lihat jawaban Challenge yang masuk.
+     */
+    public function eventTasks(Request $request, Event $event, EventTaskService $tasks): Response
+    {
+        $event->loadMissing('community');
+        $this->authorize('manage', $event->community);
+
+        return Inertia::render('Manage/EventTasks', [
+            'community' => $event->community,
+            'event' => $event->loadCount('participants'),
+            'tasks' => $tasks->presentForManager($event),
+            'maxTasks' => EventTaskService::MAX_TASKS_PER_EVENT,
+            'communityRole' => $this->activeMembership($request->user())?->role?->role_name,
+        ]);
+    }
+
+    public function eventEdit(Request $request, Event $event): Response
+    {
+        $event->loadMissing('community');
+        $this->authorize('manage', $event->community);
+
+        return Inertia::render('Manage/EventForm', [
+            'community' => $event->community,
+            'event' => $event->loadCount('participants'),
+            'communityRole' => $this->activeMembership($request->user())?->role?->role_name,
         ]);
     }
 

@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ChallengeSubmissionController;
 use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DailyMissionController;
+use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\EventTaskController;
 use App\Http\Controllers\Api\ForumCommentController;
 use App\Http\Controllers\Api\ForumPostController;
 use App\Http\Controllers\Api\LeaderboardController;
@@ -114,6 +116,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/challenge-submissions/{submission:challenge_submissions_id}', [ChallengeSubmissionController::class, 'show']);
         Route::post('/challenge-submissions/{submission:challenge_submissions_id}/review', [ChallengeSubmissionController::class, 'review']);
         Route::post('/challenges/{challenge:challenges_id}/close', [ChallengeController::class, 'close']);
+
+        // ==== Event (dibuat Ketua/Wakil Ketua, diikuti semua member komunitas) ====
+        Route::get('/communities/{community:communities_id}/events', [EventController::class, 'index']);
+        Route::post('/communities/{community:communities_id}/events', [EventController::class, 'store']);
+        Route::get('/events/{event:events_id}', [EventController::class, 'show']);
+        Route::put('/events/{event:events_id}', [EventController::class, 'update']);
+        Route::delete('/events/{event:events_id}', [EventController::class, 'destroy']);
+        Route::post('/events/{event:events_id}/join', [EventController::class, 'join']);
+        Route::post('/events/{event:events_id}/leave', [EventController::class, 'leave']);
+
+        // ==== Misi Event (Kuis / Challenge / Klik Harian) ====
+        Route::get('/events/{event:events_id}/tasks', [EventTaskController::class, 'index']);
+        Route::post('/events/{event:events_id}/tasks', [EventTaskController::class, 'store']);
+        Route::delete('/event-tasks/{task:event_tasks_id}', [EventTaskController::class, 'destroy']);
+        Route::post('/event-tasks/{task:event_tasks_id}/complete', [EventTaskController::class, 'complete']);
 
         // ==== Leaderboard ====
         Route::get('/communities/{community:communities_id}/leaderboard', [LeaderboardController::class, 'index']);

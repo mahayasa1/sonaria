@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'community.active' => EnsureCommunityIsActive::class,
         ]);
+
+        $middleware->api(append: [\App\Http\Middleware\AttachRewards::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

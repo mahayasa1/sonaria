@@ -118,20 +118,16 @@ export default function Login({ status, canResetPassword }: { status?: string; c
             </Link>
 
             {/* Emblem */}
-            <div
-              className="sonaria-rise flex flex-col items-center gap-4 text-center"
-              style={{ animationDelay: '.05s' }}
-            >
               <div className="relative">
                 <div className="sonaria-emblem-glow absolute inset-0 rounded-2xl bg-[#D9A441]/30 blur-xl" />
               </div>
               <div>
-                <h1 className="mt-3 font-fraunces text-3xl text-[#F3EEE2]">LOGIN</h1>
+                <h1 className="mt-3 font-fraunces text-3xl text-center text-[#F3EEE2]">LOGIN</h1>
                 {/* <p className="mt-2 font-manrope text-sm text-[#9C93A8]">
                   Lanjutkan latihan dan kejar level berikutnya.
                 </p> */}
               </div>
-            </div>
+
 
             {status && (
               <p

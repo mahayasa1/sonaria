@@ -41,6 +41,22 @@ class CommunityPolicy
     }
 
     /**
+     * Boleh melihat & ikut kegiatan komunitas (mis. Event): owner atau
+     * member berstatus Active di komunitas ini, apa pun role-nya.
+     */
+    public function participate(User $user, Community $community): bool
+    {
+        if ($community->owner_id === $user->users_id) {
+            return true;
+        }
+
+        return $community->members()
+            ->where('user_id', $user->users_id)
+            ->where('status', 'Active')
+            ->exists();
+    }
+
+    /**
      * Cek apakah user adalah Ketua / Wakil Ketua komunitas terkait.
      */
     protected function hasManagingRole(User $user, Community $community): bool
@@ -53,4 +69,29 @@ class CommunityPolicy
             })
             ->exists();
     }
+
+        public function manageEvent(User $user, Community $community): bool
+    {
+        return $this->hasCommunityRole($user, $community, ['Ketua', 'Wakil Ketua']);
+    }
+
+    public function reviewEventTask(User $user, Community $community): bool
+    {
+        return $this->hasCommunityRole($user, $community, ['Ketua', 'Wakil Ketua', 'Staff']);
+    }
+
+    private function hasCommunityRole(User $user, Community $community, array $roles): bool
+    {
+        // Pemilik komunitas diperlakukan sebagai Ketua.
+        if ((int) $community->owner_id === (int) $user->users_id) {
+            return in_array('Ketua', $roles, true);
+        }
+    
+        return \App\Models\CommunityMember::where('community_id', $community->communities_id)
+            ->where('user_id', $user->users_id)
+            ->where('status', 'Active')
+            ->whereHas('role', fn ($q) => $q->whereIn('role_name', $roles))
+            ->exists();
+    }
+
 }

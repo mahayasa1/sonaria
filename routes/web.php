@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\ChallengeWebController;
 use App\Http\Controllers\Web\CommunityWebController;
 use App\Http\Controllers\Web\DailyMissionWebController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\EventWebController;
 use App\Http\Controllers\Web\ForumWebController;
 use App\Http\Controllers\Web\LeaderboardWebController;
 use App\Http\Controllers\Web\MainQuestWebController;
@@ -67,6 +68,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/main-quests/{mainQuest:main_quests_id}', [MainQuestWebController::class, 'show'])->name('main-quests.show');
         Route::get('/daily-missions', [DailyMissionWebController::class, 'index'])->name('daily-missions.index');
         Route::get('/challenge', [ChallengeWebController::class, 'index'])->name('challenge.index');
+        Route::get('/events', [EventWebController::class, 'index'])->name('events.index');
+        Route::get('/events/{event:events_id}', [EventWebController::class, 'show'])->name('events.show');
         Route::get('/forum', [ForumWebController::class, 'index'])->name('forum.index');
         Route::get('/forum/{forumPost:forum_posts_id}', [ForumWebController::class, 'show'])->name('forum.show');
         Route::get('/leaderboard', [LeaderboardWebController::class, 'index'])->name('leaderboard.index');
@@ -83,8 +86,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/manage/daily-missions/create', [ManageWebController::class, 'dailyMissionCreate'])->name('manage.daily-missions.create');
         Route::get('/manage/challenges', [ManageWebController::class, 'challenges'])->name('manage.challenges.index');
         Route::get('/manage/challenge/create', [ManageWebController::class, 'challengeCreate'])->name('manage.challenge.create');
-        Route::get('/manage/practice-submissions/{submission:practice_submissions_id}', [ManageWebController::class, 'reviewPractice'])->name('manage.practice-submissions.show');
-        Route::get('/manage/challenge-submissions/{submission:challenge_submissions_id}', [ManageWebController::class, 'reviewChallenge'])->name('manage.challenge-submissions.show');
     });
 
     // ==== Admin ====
@@ -116,6 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/event.php';
 
 Route::prefix('api')->group(function () {
     require __DIR__.'/api.php';

@@ -54,6 +54,7 @@ class Material extends Model
 
     public function quizzes(): HasMany
     {
-        return $this->hasMany(Quiz::class, 'material_id', 'materials_id');
+        return $this->hasMany(Quiz::class, 'material_id', 'materials_id')
+                    ->whereNull('event_id');
     }
 }

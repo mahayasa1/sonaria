@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout';
 import EmptyState from '@/components/EmptyState';
 import { apiFetch, ApiError } from '@/lib/api';
 import { Flame, X, Loader2, CheckCircle2 } from 'lucide-react';
+import {showResult } from '@/lib/reward-bus';
 
 interface MissionOption {
   daily_mission_options_id: number;
@@ -77,6 +78,13 @@ function MissionModal({ mission, onClose, onCompleted }: {
         setError(result.message ?? 'Belum lulus, coba lagi.');
         return;
       }
+      showResult({
+        variant: 'daily',
+        passed: true,
+        title: 'Daily Mission selesai!',
+        subtitle: mission.title,
+        stats: [{ label: 'XP', value: `+${result.xp_awarded}` }],
+      });
       onCompleted(result.xp_awarded);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Gagal menyelesaikan misi.');
@@ -164,18 +172,16 @@ export default function Index({
 
   const completedCount = missions.filter((m) => m.my_progress?.is_completed).length;
 
-  const handleCompleted = (xp: number) => {
-    setMissions((prev) =>
-      prev.map((m) =>
-        m.daily_missions_id === active?.daily_missions_id
-          ? { ...m, my_progress: { is_completed: true } }
-          : m,
-      ),
-    );
-    setToast(`Misi selesai! +${xp} XP diterima.`);
-    setActive(null);
-    setTimeout(() => setToast(null), 4000);
-  };
+    const handleCompleted = () => {
+      setMissions((prev) =>
+        prev.map((m) =>
+          m.daily_missions_id === active?.daily_missions_id
+            ? { ...m, my_progress: { is_completed: true } }
+            : m,
+        ),
+      );
+      setActive(null);
+    };
 
   return (
     <AppLayout title="Daily Mission" role="Member" communityName={community.community_name}>

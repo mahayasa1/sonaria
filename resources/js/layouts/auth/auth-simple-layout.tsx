@@ -16,8 +16,8 @@ export default function AuthSimpleLayout({
 
             {/* konten di atas gradient */}
             <div className="relative z-10 w-full max-w-sm">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col">
+                    <div className="flex flex-col items-center">
                         <Link
                             href={landing()}
                             className="flex flex-col items-center gap-2 font-medium"

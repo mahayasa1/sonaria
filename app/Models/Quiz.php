@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\ExcludesEventItems;
 
 class Quiz extends Model
 {
-    use HasFactory;
+    use HasFactory, ExcludesEventItems;
 
     protected $table = 'quizzes';
     protected $primaryKey = 'quizzes_id';
@@ -24,6 +25,7 @@ class Quiz extends Model
         'xp_reward',
         'point_reward',
         'status',
+        'event_id',
     ];
 
     public function material(): BelongsTo
